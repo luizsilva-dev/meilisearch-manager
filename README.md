@@ -120,7 +120,7 @@ Diferente de outras soluções, o Meilisearch Manager **não utiliza banco de da
 
 ```bash
 git clone https://github.com/SEU_USUARIO/meilisearch-manager.git
-cd meilisearch-manager/nextjs_space
+cd meilisearch-manager
 ```
 
 ### 2. Instalar dependências
@@ -131,7 +131,7 @@ yarn install
 
 ### 3. Configurar variáveis de ambiente
 
-Crie um arquivo `.env` na pasta `nextjs_space/` com o conteúdo:
+Crie um arquivo `.env` na raiz do projeto com o conteúdo:
 
 ```env
 # Endereço do Meilisearch (host + porta)
@@ -187,20 +187,40 @@ sudo apt install -y nodejs
 sudo npm install -g yarn pm2
 ```
 
-### 3. Fazer deploy via Git
+### 3. Criar o site no Forge
 
-Conecte o repositório ao Forge. O script de deploy sugerido:
+Ao criar o site escolha:
+
+- **Mode**: `Node.js server` (**NÃO** "Static site")
+- **Frontend package manager**: `Yarn`
+- **Web directory**: `/` (padrão)
+
+### 4. Customizar o Deploy Script
+
+No painel do Forge, vá em **Sites → seu-site → Apps → Deploy Script** e substitua pelo script abaixo:
 
 ```bash
-cd $FORGE_SITE_PATH/nextjs_space
-yarn install --frozen-lockfile
+cd $FORGE_SITE_PATH
+
+# Atualiza o código
+git pull origin $FORGE_SITE_BRANCH
+
+# Instala dependências (sem --frozen-lockfile pra tolerar atualizações)
+yarn install --production=false
+
+# Build de produção do Next.js
 yarn build
-pm2 reload meilisearch-manager || pm2 start yarn --name meilisearch-manager -- start
+
+# Reinicia (ou inicia) o app via PM2
+pm2 reload meilisearch-manager --update-env || \
+pm2 start "yarn start" --name meilisearch-manager --cwd $FORGE_SITE_PATH
+
+pm2 save
 ```
 
-### 4. Configurar variáveis de ambiente
+### 5. Configurar variáveis de ambiente
 
-Crie o arquivo `.env` em `nextjs_space/` no servidor:
+Crie o arquivo `.env` na raiz do site no servidor:
 
 ```env
 MEILISEARCH_HOST=127.0.0.1
@@ -289,33 +309,33 @@ A segurança foi priorizada em cada camada da aplicação:
 
 ```
 meilisearch-manager/
-└── nextjs_space/
-    ├── app/
-    │   ├── (app)/                   # Rotas autenticadas
-    │   │   ├── page.tsx             # Dashboard
-    │   │   ├── keys/                # API Keys
-    │   │   ├── indexes/             # Índices + documentos
-    │   │   └── search/              # Teste de busca
-    │   ├── api/                     # API routes (proxy seguro)
-    │   │   ├── auth/                # login/logout/me
-    │   │   ├── meilisearch/         # overview
-    │   │   ├── keys/                # CRUD de API keys
-    │   │   └── indexes/             # CRUD de índices, docs e search
-    │   ├── login/                   # Página de login
-    │   └── layout.tsx               # Root layout
-    ├── components/
-    │   ├── app/                     # Sidebar, StatCard, EmptyState, etc.
-    │   ├── layouts/                 # AppShell, AuthLayout, PageHeader
-    │   └── ui/                      # shadcn/ui components
-    ├── lib/
-    │   ├── env.ts                   # Variáveis de ambiente
-    │   ├── meilisearch.ts           # Cliente server-side do Meilisearch
-    │   ├── session.ts               # JWT session management
-    │   ├── rate-limit.ts            # Token bucket in-memory
-    │   └── api-utils.ts             # withApi, sanitizers, helpers
-    ├── middleware.ts                # Auth redirects + security headers
-    ├── package.json
-    └── .env                         # (não commitar)
+├── app/
+│   ├── (app)/                   # Rotas autenticadas
+│   │   ├── page.tsx             # Dashboard
+│   │   ├── keys/                # API Keys
+│   │   ├── indexes/             # Índices + documentos
+│   │   └── search/              # Teste de busca
+│   ├── api/                     # API routes (proxy seguro)
+│   │   ├── auth/                # login/logout/me
+│   │   ├── meilisearch/         # overview
+│   │   ├── keys/                # CRUD de API keys
+│   │   └── indexes/             # CRUD de índices, docs e search
+│   ├── login/                   # Página de login
+│   └── layout.tsx               # Root layout
+├── components/
+│   ├── app/                     # Sidebar, StatCard, EmptyState, etc.
+│   ├── layouts/                 # AppShell, AuthLayout, PageHeader
+│   └── ui/                      # shadcn/ui components
+├── lib/
+│   ├── env.ts                   # Variáveis de ambiente
+│   ├── meilisearch.ts           # Cliente server-side do Meilisearch
+│   ├── session.ts               # JWT session management
+│   ├── rate-limit.ts            # Token bucket in-memory
+│   └── api-utils.ts             # withApi, sanitizers, helpers
+├── middleware.ts                # Auth redirects + security headers
+├── package.json
+├── yarn.lock
+└── .env                         # (não commitar)
 ```
 
 ---
